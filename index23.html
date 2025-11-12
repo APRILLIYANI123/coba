@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Demo: Login & Dashboard</title>
+  <style>
+    :root{--accent:silver;--bg:orange;--card:pink ;--muted:#6b7280}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;background:var(--bg);color:#111}
+    .center{display:flex;align-items:center;justify-content:center;height:100vh}
+    .card{background:var(--card);border-radius:12px;box-shadow:0 6px 20px rgba(12,15,25,0.06);padding:24px;width:360px}
+    h1{margin:0 0 12px;font-size:20px}
+    label{display:block;margin:10px 0 6px;font-size:13px;color:var(--muted)}
+    input[type=text],input[type=password],textarea,select{width:100%;padding:10px;border:1px solid #e6e9ef;border-radius:8px;font-size:14px}
+    button{background:var(--accent);color:#fff;padding:10px 12px;border:0;border-radius:8px;font-weight:600;cursor:pointer}
+    .muted{color:var(--muted);font-size:13px}
+    nav{display:flex;gap:10px;background:#fff;padding:12px;border-radius:10px;box-shadow:0 2px 6px rgba(12,15,25,0.04)}
+    nav button{background:transparent;color:var(--accent);padding:6px 10px;border-radius:8px;font-weight:600}
+    nav button.active{background:var(--accent);color:#fff}
+    .container{padding:18px}
+    .row{display:flex;gap:12px}
+    .profile-card{background:#fff;padding:16px;border-radius:10px}
+    .logout{margin-left:auto;background:yellowen;color:#111}
+    .hidden{display:none}
+    .topbar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+    .toast{position:fixed;right:18px;bottom:18px;background:#111;color:#fff;padding:12px 16px;border-radius:8px;box-shadow:0 6px 20px rgba(12,15,25,0.2)}
+    .small{font-size:13px}
+    footer{margin-top:18px;font-size:13px;color:var(--muted)}
+  </style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen" class="center">
+  <div class="card" role="region" aria-label="Login">
+    <h1>Masuk ke Aplikasi</h1>
+    <div class="muted">Silakan masukkan username dan password.</div>
+    <form id="login-form">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" autocomplete="username" required />
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required />
+      <div style="height:12px"></div>
+      <button type="submit">Masuk</button>
+      <div style="height:10px"></div>
+     
+    </form>
+  </div>
+</div>
+
+<!-- DASHBOARD SCREEN -->
+<div id="app-screen" class="hidden">
+  <div style="padding:18px;max-width:920px;margin:18px auto">
+    <div class="topbar">
+      <h2 id="app-title">Dashboard</h2>
+      <div class="muted small">Selamat datang, <span id="display-name"></span></div>
+      <button id="btn-logout" class="logout">Keluar</button>
+    </div>
+
+    <nav role="navigation" aria-label="Main navigation">
+      <button data-view="dashboard" class="active">Dashboard</button>
+      <button data-view="profile">My Profil</button>
+      <button data-view="form">Formulir</button>
+    </nav>
+
+    <div class="container">
+      <!-- Dashboard view -->
+      <section id="view-dashboard">
+        <div class="row">
+          <div style="flex:1" class="profile-card">
+            <h3>Ringkasan</h3>
+            <p class="muted">Statistik sederhana dan informasi cepat.</p>
+            <ul>
+              <li>Data akun: <span id="acc-username"></span></li>
+              <li>Waktu login: <span id="login-time"></span></li>
+            </ul>
+          </div>
+          <div style="flex:1" class="profile-card">
+            <h3>Notifikasi</h3>
+            <p class="muted" id="notif">Tidak ada notifikasi baru.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Profile view -->
+      <section id="view-profile" class="hidden">
+        <div class="profile-card">
+          <h3>My Profil</h3>
+          <form id="profile-form">
+            <label for="fullname">Nama Lengkap</label>
+            <input id="fullname" name="fullname" type="text" />
+            <label for="email">Email</label>
+            <input id="email" name="email" type="text" />
+            <label for="bio">Bio singkat</label>
+            <textarea id="bio" name="bio" rows="4"></textarea>
+            <div style="height:10px"></div>
+            <button type="submit">Simpan Profil</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Form view -->
+      <section id="view-form" class="hidden">
+        <div class="profile-card">
+          <h3>Formulir</h3>
+          <form id="sample-form">
+            <label for="title">Judul</label>
+            <input id="title" name="title" type="text" required />
+            <label for="description">Deskripsi</label>
+            <textarea id="description" name="description" rows="4"></textarea>
+            <div style="height:10px"></div>
+            <button type="submit">Kirim</button>
+          </form>
+        </div>
+      </section>
+
+    </div>
+
+  </div>
+</div>
+
+<div id="toast" class="hidden toast" role="status" aria-live="polite"></div>
+
+<script>
+// --- Demo credentials (hardcoded) ---
+const DEMO_USER = { username: 'admin', password: 'password123', fullname: 'Admin Demo', email: 'admin@example.com' };
+
+// Elements
+const loginScreen = document.getElementById('login-screen');
+const appScreen = document.getElementById('app-screen');
+const loginForm = document.getElementById('login-form');
+const usernameInput = document.getElementById('username');
+const passwordInput = document.getElementById('password');
+const displayName = document.getElementById('display-name');
+const accUsername = document.getElementById('acc-username');
+const loginTime = document.getElementById('login-time');
+const notif = document.getElementById('notif');
+const toastEl = document.getElementById('toast');
+
+const navButtons = document.querySelectorAll('nav button');
+const views = {
+  dashboard: document.getElementById('view-dashboard'),
+  profile: document.getElementById('view-profile'),
+  form: document.getElementById('view-form')
+};
+
+const profileForm = document.getElementById('profile-form');
+const sampleForm = document.getElementById('sample-form');
+const btnLogout = document.getElementById('btn-logout');
+
+// Utility
+function showToast(msg, ms=2500){
+  toastEl.textContent = msg; toastEl.classList.remove('hidden');
+  setTimeout(()=> toastEl.classList.add('hidden'), ms);
+}
+
+function showView(name){
+  for(const v in views){ views[v].classList.add('hidden'); }
+  views[name].classList.remove('hidden');
+  navButtons.forEach(b=> b.classList.toggle('active', b.dataset.view===name));
+  document.getElementById('app-title').textContent = name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+// Authentication (demo, client-side only)
+function login(username, password){
+  if(username === DEMO_USER.username && password === DEMO_USER.password){
+    const user = { username, fullname: DEMO_USER.fullname, email: DEMO_USER.email };
+    localStorage.setItem('demo_user', JSON.stringify(user));
+    localStorage.setItem('login_time', new Date().toLocaleString());
+    return true;
+  }
+  return false;
+}
+
+function logout(){
+  localStorage.removeItem('demo_user');
+  localStorage.removeItem('login_time');
+  renderAuth();
+}
+
+function getCurrentUser(){
+  const raw = localStorage.getItem('demo_user');
+  return raw ? JSON.parse(raw) : null;
+}
+
+// Render depending on auth
+function renderAuth(){
+  const user = getCurrentUser();
+  if(user){
+    loginScreen.classList.add('hidden');
+    appScreen.classList.remove('hidden');
+    displayName.textContent = user.fullname || user.username;
+    accUsername.textContent = user.username;
+    loginTime.textContent = localStorage.getItem('login_time') || '-';
+    // fill profile form
+    document.getElementById('fullname').value = user.fullname || '';
+    document.getElementById('email').value = user.email || '';
+    document.getElementById('bio').value = '';
+    showView('dashboard');
+  } else {
+    loginScreen.classList.remove('hidden');
+    appScreen.classList.add('hidden');
+  }
+}
+
+// Event handlers
+loginForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const u = usernameInput.value.trim();
+  const p = passwordInput.value;
+  if(login(u,p)){
+    showToast('Login berhasil');
+    renderAuth();
+  } else {
+    showToast('Username atau password salah');
+  }
+});
+
+navButtons.forEach(b=> b.addEventListener('click', ()=> showView(b.dataset.view)));
+
+profileForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const user = getCurrentUser();
+  if(!user) return showToast('Anda belum login');
+  user.fullname = document.getElementById('fullname').value.trim() || user.username;
+  user.email = document.getElementById('email').value.trim() || '';
+  localStorage.setItem('demo_user', JSON.stringify(user));
+  displayName.textContent = user.fullname;
+  showToast('Profil tersimpan');
+});
+
+sampleForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const data = {
+    title: document.getElementById('title').value.trim(),
+    description: document.getElementById('description').value.trim(),
+    created_at: new Date().toLocaleString()
+  };
+  console.log('Form submitted:', data);
+  showToast('Formulir dikirim — cek console (demo)');
+  sampleForm.reset();
+});
+
+btnLogout.addEventListener('click', ()=>{
+  logout();
+  showToast('Anda telah keluar');
+});
+
+// On load
+renderAuth();
+
+</script>
+</body>
+</html>
